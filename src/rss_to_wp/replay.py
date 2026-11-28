@@ -54,6 +54,7 @@ def replay(snapshot: dict, rewriter: OpenAIRewriter) -> dict:
         if snapshot.get("review_request"):
             request = snapshot["review_request"]
             payload = {
+                "measured_body_words": len(words(request["article"]["body"])),
                 "audience": policy.audience,
                 "min_words": policy.min_article_words,
                 "max_words": min(

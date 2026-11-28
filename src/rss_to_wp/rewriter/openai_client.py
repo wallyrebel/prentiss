@@ -115,6 +115,8 @@ Build evidence first. In reason, explicitly discuss any lost scope, conflicting
 availability, eligibility or modal qualifiers before setting the final booleans.
 Require who, what, where, when and why, supported in sources AND covered in the article.
 'Why' may be a documented purpose or public consequence; never invent a motive.
+The application has already counted the article body. Use measured_body_words for length
+and assess the five questions from the substance of the article and its cited evidence.
 'When' must establish event timing; source publication time alone is insufficient.
 Require meaningful service to Prentiss County, Mississippi readers. Mere mention of
 Mississippi or a politician does not establish local relevance. Statewide deadlines,
@@ -355,6 +357,7 @@ class OpenAIRewriter:
                 },
                 self.model,
             )
+        payload["measured_body_words"] = len(words(article["body"]))
         review_data = self._json(
             REVIEW_PROMPT,
             {
