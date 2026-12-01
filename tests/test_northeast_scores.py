@@ -55,3 +55,38 @@ def test_retained_finals_expire_and_never_replace_a_conflicting_box(monkeypatch,
     live.side_effect = ValueError("Scores disagree")
     with pytest.raises(ValueError, match="Scores disagree"):
         northeast_scores.parse_college_scores(url, 72)
+
+
+@pytest.mark.parametrize("hour,extra,fetch_box", [
+    (12, '<a href="BOX">Live stats</a>', False),
+    (19, "", True),
+    (12, '<a href="BOX">Box Score</a>', True),
+])
+def test_pregame_live_statistics_link(monkeypatch, hour, extra, fetch_box):
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 1, hour, tzinfo=CENTRAL)
+
+    url = northeast_scores.HOST + "/sports/mbkb/index"
+    box_url = northeast_scores.HOST + "/sports/mbkb/2026-27/boxscores/20261201_abc.xml"
+    listing = BeautifulSoup(("""
+      <div class="event-box upcoming"><span class="date">Dec 01</span>
+      <span class="status">6:00 PM CST</span><a href="BOX">Live stats</a></div>
+    """ + extra).replace("BOX", box_url), "html.parser")
+    calls = []
+
+    def page(target):
+        calls.append(target)
+        return listing if target == url else BeautifulSoup("<main>Live statistics</main>", "html.parser")
+
+    monkeypatch.setattr(northeast_scores, "datetime", Clock)
+    monkeypatch.setattr(northeast_scores, "_page", page)
+    monkeypatch.setattr(northeast_scores, "is_within_window", lambda *args, **kwargs: True)
+    if fetch_box:
+        with pytest.raises(ValueError, match="box score unavailable"):
+            northeast_scores._live_scores(url, 72)
+        assert calls == [url, box_url]
+    else:
+        assert not northeast_scores._live_scores(url, 72).entries
+        assert calls == [url]
