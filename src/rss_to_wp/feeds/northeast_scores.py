@@ -91,20 +91,44 @@ def read_final(page, url, date, sport):
     return feedparser.FeedParserDict(title=title, link=url, published=date.isoformat(), summary=" ".join(evidence))
 
 
+def _before_listed_tipoff(link, date, now):
+    card = link.find_parent(class_="event-box")
+    if card is None or "upcoming" not in card.get("class", []):
+        return False
+    stamp, clock = card.select_one(".date"), card.select_one(".status")
+    if not stamp or not clock or _text(stamp).casefold() != date.strftime("%b %d").casefold():
+        return False
+    match = re.fullmatch(r"((?:0?[1-9]|1[0-2]):[0-5]\d [AP]M) (CST|CDT)", _text(clock))
+    if not match:
+        return False
+    tipoff = datetime.combine(date.date(), datetime.strptime(match[1], "%I:%M %p").time(), CENTRAL)
+    return tipoff.tzname() == match[2] and now < tipoff
+
+
 def _live_scores(url, hours):
     path, sport = SPORTS[url]
     listing = _page(url)
     pattern = re.compile(re.escape(HOST) + rf"/sports/{path}/\d{{4}}-\d{{2}}/boxscores/(\d{{8}})_[a-z0-9]+\.xml")
     targets = {}
+    scheduled = set()
+    box_links = set()
+    now = datetime.now(CENTRAL)
     for link in listing.select("a[href]"):
         target = urljoin(url, link["href"])
         match = pattern.fullmatch(target)
         if match:
-            targets[target] = datetime.strptime(match[1], "%Y%m%d").replace(tzinfo=CENTRAL)
+            date = datetime.strptime(match[1], "%Y%m%d").replace(tzinfo=CENTRAL)
+            targets[target] = date
+            if _text(link).casefold() != "live stats":
+                box_links.add(target)
+            elif _before_listed_tipoff(link, date, now):
+                scheduled.add(target)
     if not targets and not listing.select_one(f'a[href*="/sports/{path}/"][href$="/schedule"]'):
         raise ValueError("Official basketball schedule unavailable")
     entries = []
     for target, date in sorted(targets.items(), key=lambda item: item[1], reverse=True):
+        if target in scheduled and target not in box_links:
+            continue
         if is_within_window(date, hours=hours, timezone="America/Chicago"):
             entry = read_final(_page(target), target, date, sport)
             if entry is not None:
