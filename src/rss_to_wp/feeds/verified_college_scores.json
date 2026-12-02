@@ -1,7 +1,14 @@
 {
-  "checked_at": "2026-12-01T19:08:35.873539+00:00",
+  "checked_at": "2026-12-02T03:59:18.157117+00:00",
   "listings": {
-    "https://www.nemccathletics.com/sports/mbkb/index": [],
+    "https://www.nemccathletics.com/sports/mbkb/index": [
+      {
+        "title": "Men's basketball, December 1, 2026: Northeast Mississippi Community College 94, Itawamba Community College 84",
+        "link": "https://www.nemccathletics.com/sports/mbkb/2026-27/boxscores/20261201_vpaw.xml",
+        "published": "2026-12-01T00:00:00-06:00",
+        "summary": "Men's basketball, December 1, 2026: Northeast Mississippi Community College 94, Itawamba Community College 84. Northeast Mississippi Community College scoring by period: period 1, 50 points, period 2, 44 points. Itawamba Community College scoring by period: period 1, 41 points, period 2, 43 points. Game location: Davis Event Center. Field Goal: Northeast Mississippi Community College 28-51, Itawamba Community College 25-58. Field Goal %: Northeast Mississippi Community College 54.9%, Itawamba Community College 43.1%. 3 Point: Northeast Mississippi Community College 8-16, Itawamba Community College 8-22. 3 Point %: Northeast Mississippi Community College 50.0%, Itawamba Community College 36.4%. Free Throw: Northeast Mississippi Community College 30-49, Itawamba Community College 26-30. Free Throw %: Northeast Mississippi Community College 61.2%, Itawamba Community College 86.7%. Rebounds: Northeast Mississippi Community College 39, Itawamba Community College 32. Assists: Northeast Mississippi Community College 21, Itawamba Community College 15. Turnovers: Northeast Mississippi Community College 8, Itawamba Community College 9. Points off Turnovers: Northeast Mississippi Community College 13, Itawamba Community College 11. 2nd Chance Points: Northeast Mississippi Community College 18, Itawamba Community College 14. Points in the Paint: Northeast Mississippi Community College 32, Itawamba Community College 28. Fastbreak Points: Northeast Mississippi Community College 9, Itawamba Community College 4. Bench Points: Northeast Mississippi Community College 27, Itawamba Community College 35. Largest Lead: Northeast Mississippi Community College 19, Itawamba Community College 2. TJ Warren scored 26 points for Northeast Mississippi Community College. Jalen Chandler scored 15 points for Northeast Mississippi Community College. Jace Conrad scored 14 points for Northeast Mississippi Community College. KJ Patrick scored 14 points for Itawamba Community College. Jerwan McCarter scored 12 points for Itawamba Community College. Ezekiel Udozorh scored 10 points for Itawamba Community College."
+      }
+    ],
     "https://www.nemccathletics.com/sports/wbkb/index": []
   }
 }
