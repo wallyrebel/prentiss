@@ -357,7 +357,19 @@ class OpenAIRewriter:
                 },
                 self.model,
             )
-        payload["measured_body_words"] = len(words(article["body"]))
+        review, errors = self.review_article(article, sources, policy, recent_stories, payload)
+        if errors:
+            return {
+                "skip": True,
+                "reason": ",".join(errors) + ": " + review.reason[:400],
+                "article_words": len(words(article["body"])),
+                "review": review.model_dump(),
+            }
+        return {**article, "review": review.model_dump()}
+
+    def review_article(self, article, sources, policy, recent_stories=None, writer_context=None):
+        payload = {**(writer_context or {}), "audience": policy.audience, "min_facts": policy.min_facts,
+                   "sources": [s.payload() for s in sources], "measured_body_words": len(words(article["body"]))}
         review_data = self._json(
             REVIEW_PROMPT,
             {
@@ -372,7 +384,7 @@ class OpenAIRewriter:
         errors = validate_review(review, sources, policy)
         # Correct an evidence-format error once, but never overrule an editor's
         # factual, relevance, completeness or duplication rejection.
-        if errors and set(errors) <= {"missing_5w_evidence", "unverified_evidence"}:
+        if errors and set(errors) <= {"missing_5w_evidence", "unverified_evidence", "repeated_fact_evidence"}:
             review_data = self._json(
                 REVIEW_PROMPT,
                 {
@@ -382,20 +394,13 @@ class OpenAIRewriter:
                     "recent_stories": recent_stories or [],
                     "previous_review": review_data,
                     "validation_errors": errors,
-                    "instruction": "Recheck independently. Supply all six exact coverage keys and contiguous source quotes. Reject if the source cannot support them. Do not change the article or invent evidence.",
+                    "instruction": "Recheck independently. Supply all six exact coverage keys and contiguous source quotes. Use a distinct original quote for each of the six facts. Reject if the source cannot support them. Do not change the article or invent evidence.",
                 },
                 self.review_model,
             )
             review = self._review(review_data, "review_revision")
             errors = validate_review(review, sources, policy)
-        if errors:
-            return {
-                "skip": True,
-                "reason": ",".join(errors) + ": " + review.reason[:400],
-                "article_words": len(words(article["body"])),
-                "review": review.model_dump(),
-            }
-        return {**article, "review": review.model_dump()}
+        return review, errors
 
     def group_sources(self, sources: list[Source], policy: QualityPolicy) -> list[list[Source]]:
         groups = candidate_groups(sources, policy)

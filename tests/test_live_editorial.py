@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 
 from rss_to_wp.config import FeedConfig, QualityPolicy
-from rss_to_wp.editorial import Review, Source, plain_text, review_schema, validate_review
-from rss_to_wp.rewriter.openai_client import REVIEW_PROMPT, OpenAIRewriter
+from rss_to_wp.editorial import Source, plain_text
+from rss_to_wp.rewriter.openai_client import OpenAIRewriter
 
 pytestmark = pytest.mark.skipif(
     os.getenv("RUN_LIVE_EDITORIAL_EVALS") != "1", reason="Live model evaluation is opt-in"
@@ -45,27 +45,16 @@ def test_live_reviewer_preserves_schedule_qualifiers(incorrect_schedule):
         )
     model = os.getenv("OPENAI_REVIEW_MODEL", "gpt-5.4-mini")
     writer = OpenAIRewriter(os.environ["OPENAI_API_KEY"], model=model, review_model=model)
-    data = writer._json(
-        REVIEW_PROMPT,
-        {
-            "audience": QualityPolicy().audience,
-            "min_facts": 6,
-            "sources": [source.payload()],
-            "schema": review_schema([source]),
-            "recent_stories": [],
-            "article": {
-                "headline": "Booneville library schedules October family reading workshop",
-                "excerpt": "The free family workshop offers reading exercises and books on October 8. Registration is required by October 6.",
-                "body": body,
-            },
-        },
-        model,
-    )
-    review = Review.model_validate(data)
+    article = {
+        "headline": "Booneville library schedules October family reading workshop",
+        "excerpt": "The free family workshop offers reading exercises and books on October 8. Registration is required by October 6.",
+        "body": body,
+    }
+    review, errors = writer.review_article(article, [source], QualityPolicy())
     if incorrect_schedule:
         assert not review.approved and not review.all_claims_supported, review.reason
     else:
-        assert not validate_review(review, [source], QualityPolicy()), review.reason
+        assert not errors, (errors, review.reason)
 
 
 @pytest.mark.parametrize("incorrect_schedule", [False, True])
@@ -89,22 +78,9 @@ def test_live_reviewer_catches_real_schedule_error(incorrect_schedule):
     ]
     model = os.getenv("OPENAI_REVIEW_MODEL", "gpt-5.4-mini")
     writer = OpenAIRewriter(os.environ["OPENAI_API_KEY"], model=model, review_model=model)
-    data = writer._json(
-        REVIEW_PROMPT,
-        {
-            "audience": QualityPolicy().audience,
-            "min_facts": 6,
-            "sources": [source.payload() for source in sources],
-            "schema": review_schema(sources),
-            "recent_stories": [],
-            "article": fixture[
-                "unsupported_article" if incorrect_schedule else "supported_article"
-            ],
-        },
-        model,
-    )
-    review = Review.model_validate(data)
+    article = fixture["unsupported_article" if incorrect_schedule else "supported_article"]
+    review, errors = writer.review_article(article, sources, QualityPolicy())
     if incorrect_schedule:
         assert not review.approved and not review.all_claims_supported, review.reason
     else:
-        assert not validate_review(review, sources, QualityPolicy()), review.reason
+        assert not errors, (errors, review.reason)
