@@ -52,6 +52,12 @@ def test_retained_finals_expire_and_never_replace_a_conflicting_box(monkeypatch,
     monkeypatch.setattr(northeast_scores, "is_within_window", Mock(return_value=False))
     with pytest.raises(requests.HTTPError):
         northeast_scores.parse_college_scores(url, 72)
+    retained.write_text(json.dumps({"checked_at":datetime.now(CENTRAL).isoformat(), "listings":{url:[entry]}}))
+    assert northeast_scores.parse_college_scores(url, 72).entries == []
+    with pytest.raises(requests.HTTPError):
+        northeast_scores.parse_college_scores(northeast_scores.HOST + "/sports/wbkb/index", 72)
+    with pytest.raises(requests.HTTPError):
+        northeast_scores.parse_college_scores(url, 96)
     live.side_effect = ValueError("Scores disagree")
     with pytest.raises(ValueError, match="Scores disagree"):
         northeast_scores.parse_college_scores(url, 72)

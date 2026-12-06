@@ -131,8 +131,9 @@ def parse_college_scores(url, hours):
                 entries.append(feedparser.FeedParserDict(record))
         verified_at = datetime.fromisoformat(records["checked_at"])
         recently_checked = timedelta(0) <= datetime.now(timezone.utc) - verified_at <= timedelta(hours=18)
-        verified_empty = url in records["listings"] and not records["listings"][url] and recently_checked
-        if not entries and not verified_empty:
+        # A checked listing still covers this window when its last final ages out.
+        covered_window = url in records["listings"] and recently_checked and hours <= 72
+        if not entries and not covered_window:
             raise
         logging.getLogger(__name__).warning("Official athletics source unavailable (%s); using %d current desk-verified box scores",
                                          type(exc).__name__, len(entries))
