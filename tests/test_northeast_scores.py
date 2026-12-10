@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from bs4 import BeautifulSoup
 import pytest
@@ -34,6 +34,26 @@ def test_only_confirmed_matching_box_scores_supply_evidence():
         read_final(box("Final", total="77"), "box", day, "Men's")
     with pytest.raises(ValueError, match="date"):
         read_final(box("Final"), "box", day.replace(day=19), "Men's")
+
+
+def test_only_a_matching_future_pregame_can_lack_a_box_score():
+    tomorrow = (datetime.now(CENTRAL) + timedelta(days=1)).replace(hour=17, minute=30)
+
+    def preview(time, team=COLLEGE):
+        return BeautifulSoup(f"""
+            <h3 class="team-name">{team}</h3><h3 class="team-name">Calhoun Community College</h3>
+            <h3>Live statistics will be available at the start of the event in:</h3>
+            <div id="divGameInformation"><div class="game-location">
+            <span class="date">{time:%a, %b. %d, %Y}<br>{time:%I:%M %p %Z}</span></div></div>
+        """, "html.parser")
+
+    assert read_final(preview(tomorrow), "box", tomorrow, "Women's") is None
+    past = tomorrow - timedelta(days=3)
+    for page, day in [(preview(past), past), (preview(tomorrow), past),
+                      (preview(tomorrow, "Another college"), tomorrow),
+                      (BeautifulSoup("<h1>Unavailable</h1>", "html.parser"), tomorrow)]:
+        with pytest.raises(ValueError, match="box score unavailable"):
+            read_final(page, "box", day, "Women's")
 
 
 def test_retained_finals_expire_and_never_replace_a_conflicting_box(monkeypatch, tmp_path):

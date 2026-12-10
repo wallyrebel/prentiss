@@ -39,9 +39,26 @@ def _text(node):
     return " ".join(node.stripped_strings)
 
 
+def _scheduled_pregame(page, date):
+    when = page.select_one("#divGameInformation .game-location .date")
+    teams = {_text(team) for team in page.select("h3.team-name")}
+    if when is None or len(teams) != 2 or COLLEGE not in teams:
+        return False
+    if not page.find("h3", string=lambda text: text and "Live statistics will be available at the start of the event" in text):
+        return False
+    try:
+        local_time, zone = _text(when).replace(".", "").rsplit(" ", 1)
+        start = datetime.strptime(local_time, "%a, %b %d, %Y %I:%M %p").replace(tzinfo=CENTRAL)
+    except ValueError:
+        return False
+    return start.date() == date.date() and start.tzname() == zone and datetime.now(CENTRAL) < start
+
+
 def read_final(page, url, date, sport):
     box = page.select_one("article.game-boxscore.bkb")
     if box is None:
+        if _scheduled_pregame(page, date):
+            return None
         raise ValueError("Official basketball box score unavailable")
     head = [_text(x) for x in box.select(".head h1 span")]
     line = box.select_one(".linescore table")
