@@ -60,6 +60,11 @@ Do not list audience towns or add local place names absent from the evidence.
 Preserve exact qualifiers: 'can' or 'may' is not 'will'; a Saturday schedule is not
 the whole voting period; a necessary condition is not a guarantee. Do not infer
 public enthusiasm from counts or write 'officials urge' without such a statement.
+For weather reports, give forecast temperatures and probabilities with their place
+and valid time. Use severity terms such as 'hard freeze', or an official watch,
+warning or advisory, only when the source explicitly applies that label there.
+Check this in the headline and excerpt as well as the body. Explain the weather
+pattern when the forecaster supplies a cause, keeping regional and local details distinct.
 When a calendar names a specialized service, preserve its full label. For example,
 'Saturday In-Person Absentee Voting Begins' means Saturday service begins, NOT
 'In-person absentee voting begins Saturday'. Check nearby prose for existing service.
