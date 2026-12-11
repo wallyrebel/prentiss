@@ -9,6 +9,7 @@ category_rules:
 feeds:
 - name: Prentiss County verified public records
   url: https://raw.githubusercontent.com/wallyrebel/MississippiNewsGroup/main/data/public-records/prentiss.xml
+  use_original_title: true
   # This curated feed identifies the primary publisher in each RSS item's source element.
   default_category: Prentiss County News
   max_per_run: 3

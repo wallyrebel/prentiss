@@ -14,6 +14,7 @@ from rss_to_wp.editorial import (
     Review,
     Source,
     candidate_groups,
+    original_headline,
     plain_text,
     review_schema,
     unique_source_text,
@@ -327,6 +328,7 @@ class OpenAIRewriter:
             "min_facts": policy.min_facts,
             "sources": [s.payload() for s in sources],
         }
+        headline = original_headline(sources)
         article = self._json(WRITER_PROMPT, payload, self.model)
         for attempt in range(2):
             if article.get("decision") == "skip":
@@ -336,6 +338,8 @@ class OpenAIRewriter:
                 }
             if article.get("decision") != "publish":
                 raise EditorialResponseError("missing_editorial_decision", "writer")
+            if headline:
+                article = {**article, "headline": headline}
             errors = validate_article(article, sources, policy)
             if not errors:
                 break

@@ -34,7 +34,7 @@ def replay(snapshot: dict, rewriter: OpenAIRewriter) -> dict:
         sources.append(
             Source(
                 {},
-                FeedConfig(name="Replay", url=url),
+                FeedConfig(name="Replay", url=url, use_original_title=row.get("use_original_title", False)),
                 "link:" + url,
                 url,
                 row["title"],

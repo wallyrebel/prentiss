@@ -338,7 +338,10 @@ def run_pipeline(
                         "status": "error",
                         **error_details(exc),
                         "replay": {
-                            "sources": [s.payload() for s in group],
+                            "sources": [
+                                {**s.payload(), "use_original_title": s.feed.use_original_title}
+                                for s in group
+                            ],
                             "policy": config.quality.model_dump(),
                             "recent_stories": recent_stories,
                             **(

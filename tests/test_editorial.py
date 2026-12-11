@@ -458,6 +458,35 @@ def test_explicit_editorial_rejection_is_not_rewritten(article, source, policy):
     assert writer._json.call_count == 1
 
 
+def test_configured_feed_headline_reaches_independent_review(article, review, source, policy):
+    original_key = assessment_key([source], policy, "model")
+    source.feed.use_original_title = True
+    source.title = "<em>Booneville library</em> opens workshop registration"
+    headline = "Booneville library opens workshop registration"
+    new_key = assessment_key([source], policy, "model")
+    assert new_key != original_key
+    writer = OpenAIRewriter("test")
+    writer._json = Mock(side_effect=[article, review.model_dump()])
+    result = writer.rewrite_sources([source], policy)
+    assert result["headline"] == headline
+    assert writer._json.call_args.args[1]["article"]["headline"] == headline
+    source.title = "Booneville library announces new workshop date"
+    assert assessment_key([source], policy, "model") != new_key
+
+
+def test_roundup_reviews_its_own_headline(article, review, source, policy):
+    from dataclasses import replace
+    source.feed.use_original_title = True
+    other = replace(source, url="https://example.org/second", title="Another library update",
+                    text=review.facts[-1].quote)
+    review.facts[-1].source_index = 1
+    writer = OpenAIRewriter("test")
+    writer._json = Mock(side_effect=[article, review.model_dump()])
+    result = writer.rewrite_sources([source, other], policy)
+    assert result["headline"] == article["headline"]
+    assert writer._json.call_args.args[1]["article"]["headline"] == article["headline"]
+
+
 def test_missing_quote_can_be_rechecked_without_waiving_review(article, review, source, policy):
     bad = review.model_dump()
     bad["coverage"].pop("where")
